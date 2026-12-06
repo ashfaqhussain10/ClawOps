@@ -33,18 +33,36 @@ BROKER_PID=""
 stop_broker() {
   if [ -n "$BROKER_PID" ]; then kill "$BROKER_PID" 2>/dev/null || true; wait "$BROKER_PID" 2>/dev/null || true; fi
   BROKER_PID=""
+  # Wait until the port is really free before the next start.
+  for _ in $(seq 1 25); do
+    curl -sf "http://127.0.0.1:$PORT/ping" >/dev/null || return 0
+    sleep 0.2
+  done
+  echo "test broker on $PORT did not stop"; exit 1
 }
 trap 'stop_broker; rm -rf "$(dirname "$DB")"' EXIT
 
 start_broker() { # $1 = simulated CPU %
+  local log="$(dirname "$DB")/broker.log"
+  # Nothing may already answer on the test port: a leftover broker would
+  # silently take the traffic meant for this one.
+  if curl -sf "http://127.0.0.1:$PORT/ping" >/dev/null; then
+    echo "port $PORT is already in use; stop that process first (fuser -k $PORT/tcp)"; exit 1
+  fi
+  # Run node directly (not via npx), so BROKER_PID is the broker itself and
+  # killing it really stops it.
   BROKER_MOCK=1 BROKER_PORT=$PORT BROKER_DB="$DB" BROKER_MOCK_CPU="$1" \
-    npx tsx src/aws/broker.ts > "$(dirname "$DB")/broker.log" 2>&1 &
+    node --import tsx src/aws/broker.ts > "$log" 2>&1 &
   BROKER_PID=$!
   for _ in $(seq 1 50); do
-    curl -sf "http://127.0.0.1:$PORT/ping" >/dev/null && return 0
+    if curl -sf "http://127.0.0.1:$PORT/ping" >/dev/null; then
+      # Make sure the broker answering is the one just started, in the mode asked for.
+      if grep -q "LOAD-TEST MODE.*cpu $1%" "$log"; then return 0; fi
+      echo "the broker on $PORT is not the one just started (cpu $1%); log:"; cat "$log"; exit 1
+    fi
     sleep 0.2
   done
-  echo "test broker did not start; log:"; cat "$(dirname "$DB")/broker.log"; exit 1
+  echo "test broker did not start; log:"; cat "$log"; exit 1
 }
 
 run() { # $1 = label, $2 = body
@@ -56,7 +74,6 @@ run() { # $1 = label, $2 = body
 
 echo "== idle instance (one confirmation) =="
 start_broker 5
-grep -q "LOAD-TEST MODE" "$(dirname "$DB")/broker.log" || { echo "not in load-test mode, stopping"; exit 1; }
 run reject "$BAD"
 run idle "$GOOD"
 stop_broker

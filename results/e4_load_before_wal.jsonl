@@ -6,7 +6,3 @@
 {"label":"idle","concurrency":10,"duration_s":20.4,"requests":496,"errors":0,"statuses":{"approved":496},"rps":24.3,"p50_ms":370.2,"p90_ms":570.9,"p99_ms":777.1,"max_ms":819.8}
 {"label":"idle","concurrency":50,"duration_s":22,"requests":542,"errors":0,"statuses":{"approved":542},"rps":24.6,"p50_ms":1974.5,"p90_ms":2050.5,"p99_ms":3932.4,"max_ms":4083.3}
 {"label":"idle","concurrency":100,"duration_s":23.9,"requests":572,"errors":0,"statuses":{"approved":572},"rps":23.9,"p50_ms":4108.2,"p90_ms":4361,"p99_ms":4404,"max_ms":8495.3}
-{"label":"busy","concurrency":1,"duration_s":20,"requests":481,"errors":0,"statuses":{"approved":481},"rps":24,"p50_ms":40.5,"p90_ms":44.2,"p99_ms":54.7,"max_ms":95.3}
-{"label":"busy","concurrency":10,"duration_s":20.4,"requests":487,"errors":0,"statuses":{"approved":487},"rps":23.9,"p50_ms":375.5,"p90_ms":705.8,"p99_ms":799,"max_ms":856.7}
-{"label":"busy","concurrency":50,"duration_s":22,"requests":537,"errors":0,"statuses":{"approved":537},"rps":24.4,"p50_ms":1994.8,"p90_ms":2049.5,"p99_ms":4005.8,"max_ms":4091.2}
-{"label":"busy","concurrency":100,"duration_s":24.1,"requests":589,"errors":0,"statuses":{"approved":589},"rps":24.5,"p50_ms":4022.3,"p90_ms":4088.6,"p99_ms":4114.5,"max_ms":8152.1}
