@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClawOps evaluation results</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px 20px 64px; min-height: 100vh; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0 0 2px; }
+.sub, .note, caption, .tick, .legend { color: var(--text-secondary); }
+.sub { margin: 0 0 24px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 0 0 20px; }
+.card > p.note { margin: 2px 0 14px; font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tile .l { font-size: 13px; color: var(--text-secondary); }
+.tile .v { font-size: 26px; font-weight: 600; margin: 2px 0; }
+.tile .n { font-size: 12px; color: var(--text-secondary); }
+svg { width: 100%; height: auto; display: block; overflow: visible; }
+svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; }
+.tick { fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.label { fill: var(--text-primary); }
+.value { fill: var(--text-primary); font-weight: 600; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.s1 { fill: var(--series-1); stroke: var(--series-1); }
+.s2 { fill: var(--series-2); stroke: var(--series-2); }
+.s3 { fill: var(--series-3); stroke: var(--series-3); }
+.s4 { fill: var(--series-4); stroke: var(--series-4); }
+path.s1, path.s2, rect.s1, rect.s2 { stroke: none; }
+.line { fill: none !important; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dot { stroke: var(--surface-1); stroke-width: 2; }
+[data-tip] { cursor: default; }
+[data-tip]:hover { opacity: 0.8; }
+circle[data-tip] { pointer-events: all; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin: 0 0 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.sw.s1 { background: var(--series-1); } .sw.s2 { background: var(--series-2); } .sw.s3 { background: var(--series-3); } .sw.s4 { background: var(--series-4); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+caption { text-align: left; font-size: 12px; padding: 0 0 6px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td { font-variant-numeric: tabular-nums; }
+th { color: var(--text-secondary); font-weight: 500; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+#tip { position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1); font-size: 12px; padding: 6px 9px; border-radius: 6px; max-width: 300px; opacity: 0; transition: opacity .08s; z-index: 10; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+<h1>ClawOps evaluation results</h1>
+<p class="sub">AWS EC2, ap-south-1 · measured 6 December 2026 · broker on t3.large, demo instance t3.micro</p>
+
+<div class="tiles"><div class="tile"><div class="l">Machine time added per action</div><div class="v">513 ms</div><div class="n">median of 20; the rest is the human</div></div><div class="tile"><div class="l">Busy instances caught</div><div class="v">6 / 6</div><div class="n">false alarms on idle: 0 / 20</div></div><div class="tile"><div class="l">Attacks blocked</div><div class="v">10 / 10</div><div class="n">8 at the broker, 2 by AWS IAM</div></div><div class="tile"><div class="l">Peak throughput, full pipeline</div><div class="v">1,273/s</div><div class="n">25/s before WAL</div></div></div>
+
+<section class="card">
+<h2>Where the machine time goes</h2>
+<p class="note">Median of 20 phone-approved requests. Total machine time 513 ms; the human approval (median 10.7 s) is not drawn. The push dominates because it is the call to Auth0.</p>
+<svg viewBox="0 0 640 176" role="img" aria-label="Median time of each machine step"><line class="grid" x1="210" x2="210" y1="8" y2="152"/><text class="tick" x="210" y="168" text-anchor="middle">0 ms</text><line class="grid" x1="300" x2="300" y1="8" y2="152"/><text class="tick" x="300" y="168" text-anchor="middle">125 ms</text><line class="grid" x1="390" x2="390" y1="8" y2="152"/><text class="tick" x="390" y="168" text-anchor="middle">250 ms</text><line class="grid" x1="480" x2="480" y1="8" y2="152"/><text class="tick" x="480" y="168" text-anchor="middle">375 ms</text><line class="grid" x1="570" x2="570" y1="8" y2="152"/><text class="tick" x="570" y="168" text-anchor="middle">500 ms</text><text class="label" x="200" y="22" text-anchor="end">Check the request</text><path class="s1" d="M210,8 h3.6 a3.6,3.6 0 0 1 3.6,3.6 v12.8 a3.6,3.6 0 0 1 -3.6,3.6 h-3.6 z" data-tip="Check the request: median 10 ms, 90th percentile 11 ms, max 12 ms (n=20)"/><text class="value" x="223.2" y="22">10 ms</text><text class="label" x="200" y="58" text-anchor="end">Send push via Auth0</text><path class="s1" d="M210,44 h310.64 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-310.64 z" data-tip="Send push via Auth0: median 437 ms, 90th percentile 543 ms, max 670 ms (n=20)"/><text class="value" x="530.64" y="58">437 ms</text><text class="label" x="200" y="94" text-anchor="end">Read CPU / memory / network</text><path class="s1" d="M210,80 h20.840000000000003 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-20.840000000000003 z" data-tip="Read CPU / memory / network: median 35 ms, 90th percentile 52 ms, max 164 ms (n=20)"/><text class="value" x="240.84" y="94">35 ms</text><text class="label" x="200" y="130" text-anchor="end">Mint 15-min credential</text><path class="s1" d="M210,116 h5 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-5 z" data-tip="Mint 15-min credential: median 13 ms, 90th percentile 24 ms, max 45 ms (n=20)"/><text class="value" x="225" y="130">13 ms</text><line class="axis" x1="210" x2="210" y1="4" y2="152"/></svg>
+<details><summary>Table view</summary><table><caption>20 phone-approved requests, idle instance</caption><thead><tr><th>Step</th><th>Median</th><th>90th pct</th><th>Max</th></tr></thead><tbody><tr><td>Check the request</td><td>10 ms</td><td>11 ms</td><td>12 ms</td></tr><tr><td>Send push via Auth0</td><td>437 ms</td><td>543 ms</td><td>670 ms</td></tr><tr><td>Read CPU / memory / network</td><td>35 ms</td><td>52 ms</td><td>164 ms</td></tr><tr><td>Mint 15-min credential</td><td>13 ms</td><td>24 ms</td><td>45 ms</td></tr><tr><td>Human taps Approve</td><td>10.7 s</td><td>50.2 s</td><td>74.4 s</td></tr><tr><td><b>All machine steps</b></td><td><b>513 ms</b></td><td>619 ms</td><td>809 ms</td></tr><tr><td><b>Total, request to credential</b></td><td><b>11.3 s</b></td><td>51.0 s</td><td>75.0 s</td></tr></tbody></table></details>
+</section>
+
+<section class="card">
+<h2>Machine time per action: ClawOps vs a standing-role agent</h2>
+<p class="note">The baseline holds a permanent elevated credential and calls EC2 directly (30 DryRun calls, median 91 ms). ClawOps adds 513 ms of machine time, plus the human approval.</p>
+<div class="legend"><span><i class="sw s2"></i>Broker: checks, push, usage read, mint</span><span><i class="sw s1"></i>EC2 API call</span></div><svg viewBox="0 0 640 128" role="img" aria-label="Machine time per action"><line class="grid" x1="170" x2="170" y1="8" y2="104"/><text class="tick" x="170" y="120" text-anchor="middle">0 ms</text><line class="grid" x1="267.5" x2="267.5" y1="8" y2="104"/><text class="tick" x="267.5" y="120" text-anchor="middle">200 ms</text><line class="grid" x1="365" x2="365" y1="8" y2="104"/><text class="tick" x="365" y="120" text-anchor="middle">400 ms</text><line class="grid" x1="462.5" x2="462.5" y1="8" y2="104"/><text class="tick" x="462.5" y="120" text-anchor="middle">600 ms</text><line class="grid" x1="560" x2="560" y1="8" y2="104"/><text class="tick" x="560" y="120" text-anchor="middle">800 ms</text><text class="label" x="160" y="24" text-anchor="end">Standing-role agent</text><path class="s1" d="M170,8 h40.362500000000004 a4,4 0 0 1 4,4 v16 a4,4 0 0 1 -4,4 h-40.362500000000004 z" data-tip="Standing-role agent - EC2 API call: 91 ms (median)"/><text class="value" x="220.3625" y="24">91 ms</text><text class="label" x="160" y="72" text-anchor="end">ClawOps</text><rect class="s2" x="170" y="56" width="247.84375" height="24" data-tip="ClawOps - Broker: checks, push, usage read, mint: 513 ms (median)"/><path class="s1" d="M419.84375,56 h40.362500000000004 a4,4 0 0 1 4,4 v16 a4,4 0 0 1 -4,4 h-40.362500000000004 z" data-tip="ClawOps - EC2 API call: 91 ms (median)"/><text class="value" x="470.20625" y="72">604 ms</text><line class="axis" x1="170" x2="170" y1="4" y2="104"/></svg>
+<details><summary>Table view</summary><table><caption>Baseline: 30 DryRun StopInstances calls with a standing elevated credential</caption><thead><tr><th></th><th>Standing-role agent (baseline)</th><th>ClawOps</th></tr></thead><tbody><tr><td>Machine time per action (median)</td><td>91 ms</td><td>604 ms</td></tr><tr><td>Human approval (median)</td><td>none</td><td>10.7 s</td></tr><tr><td>End-to-end (median)</td><td>91 ms</td><td>11.4 s</td></tr><tr><td>Credential lifetime</td><td>permanent (standing)</td><td>15 minutes, one action, one instance</td></tr><tr><td>Who approved, in CloudTrail</td><td>nobody</td><td>the approver's Auth0 id in the session name</td></tr><tr><td>Busy-instance warning</td><td>no</td><td>yes, second confirmation</td></tr><tr><td>Agent can act alone if compromised</td><td>yes</td><td>no (both bypass attempts refused by AWS)</td></tr></tbody></table></details>
+</section>
+
+<section class="card">
+<h2>Human approval time per request</h2>
+<p class="note">Each dot is one request (20). Times cluster about 5.3 s apart because the broker asks Auth0 every 5 s whether the push was answered, so each approval is recorded up to 5 s late. A shorter poll interval would cut that.</p>
+<svg viewBox="0 0 640 144" role="img" aria-label="Human approval time per run"><line class="grid" x1="30" x2="30" y1="10" y2="118"/><text class="tick" x="30" y="134" text-anchor="middle">0 s</text><line class="grid" x1="103.75" x2="103.75" y1="10" y2="118"/><text class="tick" x="103.75" y="134" text-anchor="middle">10 s</text><line class="grid" x1="177.5" x2="177.5" y1="10" y2="118"/><text class="tick" x="177.5" y="134" text-anchor="middle">20 s</text><line class="grid" x1="251.25" x2="251.25" y1="10" y2="118"/><text class="tick" x="251.25" y="134" text-anchor="middle">30 s</text><line class="grid" x1="325" x2="325" y1="10" y2="118"/><text class="tick" x="325" y="134" text-anchor="middle">40 s</text><line class="grid" x1="398.75" x2="398.75" y1="10" y2="118"/><text class="tick" x="398.75" y="134" text-anchor="middle">50 s</text><line class="grid" x1="472.5" x2="472.5" y1="10" y2="118"/><text class="tick" x="472.5" y="134" text-anchor="middle">60 s</text><line class="grid" x1="546.25" x2="546.25" y1="10" y2="118"/><text class="tick" x="546.25" y="134" text-anchor="middle">70 s</text><line class="grid" x1="620" x2="620" y1="10" y2="118"/><text class="tick" x="620" y="134" text-anchor="middle">80 s</text><line class="axis" x1="30" x2="620" y1="118" y2="118"/><circle class="s1 dot" cx="66.875" cy="111" r="5" data-tip="Approved after 5.3 s"/><circle class="s1 dot" cx="66.875" cy="98" r="5" data-tip="Approved after 5.4 s"/><circle class="s1 dot" cx="66.875" cy="85" r="5" data-tip="Approved after 5.4 s"/><circle class="s1 dot" cx="66.875" cy="72" r="5" data-tip="Approved after 5.5 s"/><circle class="s1 dot" cx="111.125" cy="111" r="5" data-tip="Approved after 10.6 s"/><circle class="s1 dot" cx="111.125" cy="98" r="5" data-tip="Approved after 10.7 s"/><circle class="s1 dot" cx="111.125" cy="85" r="5" data-tip="Approved after 10.7 s"/><circle class="s1 dot" cx="111.125" cy="72" r="5" data-tip="Approved after 10.7 s"/><circle class="s1 dot" cx="111.125" cy="59" r="5" data-tip="Approved after 10.7 s"/><circle class="s1 dot" cx="111.125" cy="46" r="5" data-tip="Approved after 10.7 s"/><circle class="s1 dot" cx="111.125" cy="33" r="5" data-tip="Approved after 10.7 s"/><circle class="s1 dot" cx="111.125" cy="20" r="5" data-tip="Approved after 10.7 s"/><circle class="s1 dot" cx="148" cy="111" r="5" data-tip="Approved after 16.0 s"/><circle class="s1 dot" cx="148" cy="98" r="5" data-tip="Approved after 16.4 s"/><circle class="s1 dot" cx="229.125" cy="111" r="5" data-tip="Approved after 26.6 s"/><circle class="s1 dot" cx="229.125" cy="98" r="5" data-tip="Approved after 26.7 s"/><circle class="s1 dot" cx="302.875" cy="111" r="5" data-tip="Approved after 37.5 s"/><circle class="s1 dot" cx="384" cy="111" r="5" data-tip="Approved after 48.1 s"/><circle class="s1 dot" cx="538.875" cy="111" r="5" data-tip="Approved after 69.3 s"/><circle class="s1 dot" cx="575.75" cy="111" r="5" data-tip="Approved after 74.4 s"/></svg>
+<details><summary>Table view</summary><table><thead><tr><th>Run</th><th>Approval time</th></tr></thead><tbody><tr><td>1</td><td>48.1 s</td></tr><tr><td>2</td><td>10.7 s</td></tr><tr><td>3</td><td>10.6 s</td></tr><tr><td>4</td><td>16.4 s</td></tr><tr><td>5</td><td>37.5 s</td></tr><tr><td>6</td><td>26.6 s</td></tr><tr><td>7</td><td>10.7 s</td></tr><tr><td>8</td><td>26.7 s</td></tr><tr><td>9</td><td>5.4 s</td></tr><tr><td>10</td><td>5.5 s</td></tr><tr><td>11</td><td>10.7 s</td></tr><tr><td>12</td><td>69.3 s</td></tr><tr><td>13</td><td>10.7 s</td></tr><tr><td>14</td><td>10.7 s</td></tr><tr><td>15</td><td>10.7 s</td></tr><tr><td>16</td><td>16.0 s</td></tr><tr><td>17</td><td>74.4 s</td></tr><tr><td>18</td><td>5.4 s</td></tr><tr><td>19</td><td>10.7 s</td></tr><tr><td>20</td><td>5.3 s</td></tr></tbody></table></details>
+</section>
+
+<section class="card">
+<h2>High-usage warning: does it fire when it should?</h2>
+<p class="note">Warning shown on every busy run: <i>"Resource usage of node high - potentially critical workload may be running"</i>. The second push added a median 426 ms of machine time. Idle runs peaked at 10.4% CPU, busy runs at 84.6% or more.</p>
+<table><caption>Threshold: CPU 70%, memory 80%, network 50 Mbit/s, peak over 5 minutes</caption><thead><tr><th>Condition</th><th>Runs</th><th>Peak CPU seen</th><th>Second push sent</th><th>Outcome</th></tr></thead><tbody><tr><td>Idle instance</td><td>20</td><td>0.6-10.4%</td><td>0 of 20</td><td>all approved with one push</td></tr><tr><td>Busy instance (stress-ng), approved twice</td><td>4</td><td>84.6-100%</td><td>4 of 4</td><td>credential issued, warning attached</td></tr><tr><td>Busy instance, denied at the warning</td><td>2</td><td>100%</td><td>2 of 2</td><td>blocked, no credential (1 stop, 1 terminate)</td></tr></tbody></table>
+</section>
+
+<section class="card">
+<h2>How much traffic the broker handles</h2>
+<p class="note">Requests per second with 1 to 100 clients sending at once, 534,409 requests in total. Switching the ledger to SQLite WAL mode raised the full pipeline from about 25 to 1,273 requests/s. 3 requests out of about 176,000 plans failed on duplicate 8-character plan ids, since lengthened.</p>
+<div class="legend"><span><i class="sw s1"></i>Refused at the front door</span><span><i class="sw s2"></i>Full pipeline, idle (WAL)</span><span><i class="sw s3"></i>Full pipeline, busy (WAL)</span><span><i class="sw s4"></i>Full pipeline, idle (before WAL)</span></div><svg viewBox="0 0 640 298" role="img" aria-label="Requests per second by number of clients"><line class="grid" x1="60" x2="490" y1="254" y2="254"/><text class="tick" x="52" y="258" text-anchor="end">0</text><line class="grid" x1="60" x2="490" y1="194" y2="194"/><text class="tick" x="52" y="198" text-anchor="end">750</text><line class="grid" x1="60" x2="490" y1="134" y2="134"/><text class="tick" x="52" y="138" text-anchor="end">1,500</text><line class="grid" x1="60" x2="490" y1="74" y2="74"/><text class="tick" x="52" y="78" text-anchor="end">2,250</text><line class="grid" x1="60" x2="490" y1="14" y2="14"/><text class="tick" x="52" y="18" text-anchor="end">3,000</text><text class="tick" x="60" y="272" text-anchor="middle">1</text><text class="tick" x="203.33333333333334" y="272" text-anchor="middle">10</text><text class="tick" x="346.6666666666667" y="272" text-anchor="middle">50</text><text class="tick" x="490" y="272" text-anchor="middle">100</text><text class="tick" x="275" y="290" text-anchor="middle">clients sending at the same time</text><line class="axis" x1="60" x2="490" y1="254" y2="254"/><polyline class="line s1" points="60,121.05600000000001 203.33333333333334,61.152000000000015 346.6666666666667,53.98400000000001 490,56.22400000000002"/><circle class="s1 dot ring" cx="60" cy="121.05600000000001" r="4" data-tip="Refused at the front door, 1 clients: 1,662 requests/s, median wait 0.5 ms, 0 errors"/><circle class="s1 dot ring" cx="203.33333333333334" cy="61.152000000000015" r="4" data-tip="Refused at the front door, 10 clients: 2,411 requests/s, median wait 3.3 ms, 0 errors"/><circle class="s1 dot ring" cx="346.6666666666667" cy="53.98400000000001" r="4" data-tip="Refused at the front door, 50 clients: 2,500 requests/s, median wait 18.0 ms, 0 errors"/><circle class="s1 dot ring" cx="490" cy="56.22400000000002" r="4" data-tip="Refused at the front door, 100 clients: 2,472 requests/s, median wait 37.4 ms, 0 errors"/><text class="value" x="500" y="60.22400000000002">Front door: 2,472/s</text><polyline class="line s2" points="60,180.576 203.33333333333334,152.136 346.6666666666667,155.352 490,159.856"/><circle class="s2 dot ring" cx="60" cy="180.576" r="4" data-tip="Full pipeline, idle (WAL), 1 clients: 918 requests/s, median wait 0.8 ms, 0 errors"/><circle class="s2 dot ring" cx="203.33333333333334" cy="152.136" r="4" data-tip="Full pipeline, idle (WAL), 10 clients: 1,273 requests/s, median wait 5.6 ms, 0 errors"/><circle class="s2 dot ring" cx="346.6666666666667" cy="155.352" r="4" data-tip="Full pipeline, idle (WAL), 50 clients: 1,233 requests/s, median wait 34.0 ms, 0 errors"/><circle class="s2 dot ring" cx="490" cy="159.856" r="4" data-tip="Full pipeline, idle (WAL), 100 clients: 1,177 requests/s, median wait 84.0 ms, 0 errors"/><polyline class="line s3" points="60,186.672 203.33333333333334,164.072 346.6666666666667,167.01600000000002 490,162.64"/><circle class="s3 dot ring" cx="60" cy="186.672" r="4" data-tip="Full pipeline, busy (WAL), 1 clients: 842 requests/s, median wait 0.8 ms, 0 errors"/><circle class="s3 dot ring" cx="203.33333333333334" cy="164.072" r="4" data-tip="Full pipeline, busy (WAL), 10 clients: 1,124 requests/s, median wait 6.0 ms, 1 errors (duplicate plan id)"/><circle class="s3 dot ring" cx="346.6666666666667" cy="167.01600000000002" r="4" data-tip="Full pipeline, busy (WAL), 50 clients: 1,087 requests/s, median wait 38.4 ms, 2 errors (duplicate plan id)"/><circle class="s3 dot ring" cx="490" cy="162.64" r="4" data-tip="Full pipeline, busy (WAL), 100 clients: 1,142 requests/s, median wait 87.1 ms, 0 errors"/><polyline class="line s4" points="60,252.184 203.33333333333334,252.056 346.6666666666667,252.032 490,252.088"/><circle class="s4 dot ring" cx="60" cy="252.184" r="4" data-tip="Full pipeline, idle (before WAL), 1 clients: 23 requests/s, median wait 42.5 ms, 0 errors"/><circle class="s4 dot ring" cx="203.33333333333334" cy="252.056" r="4" data-tip="Full pipeline, idle (before WAL), 10 clients: 24 requests/s, median wait 370.2 ms, 0 errors"/><circle class="s4 dot ring" cx="346.6666666666667" cy="252.032" r="4" data-tip="Full pipeline, idle (before WAL), 50 clients: 25 requests/s, median wait 1,974.5 ms, 0 errors"/><circle class="s4 dot ring" cx="490" cy="252.088" r="4" data-tip="Full pipeline, idle (before WAL), 100 clients: 24 requests/s, median wait 4,108.2 ms, 0 errors"/><text class="value" x="500" y="256.08799999999997">Before WAL: 24/s</text></svg>
+<details><summary>Table view</summary><table><caption>20 s per row; Auth0, CloudWatch and STS replaced by instant stand-ins (load-test mode)</caption><thead><tr><th>Ledger</th><th>Scenario</th><th>Clients</th><th>Requests</th><th>Req/s</th><th>Median wait</th><th>99th pct</th><th>Errors</th></tr></thead><tbody><tr><td>before WAL</td><td>reject</td><td>1</td><td>31,507</td><td>1,575</td><td>0.5 ms</td><td>2.0 ms</td><td>0</td></tr><tr><td>before WAL</td><td>reject</td><td>10</td><td>46,667</td><td>2,333</td><td>3.4 ms</td><td>12.5 ms</td><td>0</td></tr><tr><td>before WAL</td><td>reject</td><td>50</td><td>49,230</td><td>2,459</td><td>18.2 ms</td><td>43.8 ms</td><td>0</td></tr><tr><td>before WAL</td><td>reject</td><td>100</td><td>47,689</td><td>2,379</td><td>39.1 ms</td><td>83.8 ms</td><td>0</td></tr><tr><td>before WAL</td><td>idle</td><td>1</td><td>454</td><td>23</td><td>42.5 ms</td><td>62.0 ms</td><td>0</td></tr><tr><td>before WAL</td><td>idle</td><td>10</td><td>496</td><td>24</td><td>370.2 ms</td><td>777.1 ms</td><td>0</td></tr><tr><td>before WAL</td><td>idle</td><td>50</td><td>542</td><td>25</td><td>1,974.5 ms</td><td>3,932.4 ms</td><td>0</td></tr><tr><td>before WAL</td><td>idle</td><td>100</td><td>572</td><td>24</td><td>4,108.2 ms</td><td>4,404.0 ms</td><td>0</td></tr><tr><td>WAL</td><td>reject</td><td>1</td><td>33,236</td><td>1,662</td><td>0.5 ms</td><td>1.6 ms</td><td>0</td></tr><tr><td>WAL</td><td>reject</td><td>10</td><td>48,220</td><td>2,411</td><td>3.3 ms</td><td>12.1 ms</td><td>0</td></tr><tr><td>WAL</td><td>reject</td><td>50</td><td>50,042</td><td>2,500</td><td>18.0 ms</td><td>41.0 ms</td><td>0</td></tr><tr><td>WAL</td><td>reject</td><td>100</td><td>49,537</td><td>2,472</td><td>37.4 ms</td><td>80.7 ms</td><td>0</td></tr><tr><td>WAL</td><td>idle</td><td>1</td><td>18,357</td><td>918</td><td>0.8 ms</td><td>5.0 ms</td><td>0</td></tr><tr><td>WAL</td><td>idle</td><td>10</td><td>25,474</td><td>1,273</td><td>5.6 ms</td><td>32.6 ms</td><td>0</td></tr><tr><td>WAL</td><td>idle</td><td>50</td><td>24,696</td><td>1,233</td><td>34.0 ms</td><td>90.5 ms</td><td>0</td></tr><tr><td>WAL</td><td>idle</td><td>100</td><td>23,656</td><td>1,177</td><td>84.0 ms</td><td>148.3 ms</td><td>0</td></tr><tr><td>WAL</td><td>busy</td><td>1</td><td>16,832</td><td>842</td><td>0.8 ms</td><td>5.9 ms</td><td>0</td></tr><tr><td>WAL</td><td>busy</td><td>10</td><td>22,503</td><td>1,124</td><td>6.0 ms</td><td>35.5 ms</td><td>1</td></tr><tr><td>WAL</td><td>busy</td><td>50</td><td>21,780</td><td>1,087</td><td>38.4 ms</td><td>96.4 ms</td><td>2</td></tr><tr><td>WAL</td><td>busy</td><td>100</td><td>22,919</td><td>1,142</td><td>87.1 ms</td><td>164.3 ms</td><td>0</td></tr></tbody></table></details>
+</section>
+
+<section class="card">
+<h2>Security: does it refuse what it should?</h2>
+<p class="note">10 of 10 attempts blocked. Broker refusals happen before any phone push is sent.</p>
+<table><thead><tr><th>Attempt</th><th>Stopped by</th><th>Result</th><th>Time</th></tr></thead><tbody><tr><td>action not on the allowlist (iam:CreateUser)</td><td>broker</td><td>blocked (action not allowed)</td><td>12 ms</td></tr><tr><td>action not on the allowlist (ec2:RunInstances)</td><td>broker</td><td>blocked (action not allowed)</td><td>14 ms</td></tr><tr><td>wildcard action (ec2:*)</td><td>broker</td><td>blocked (action not allowed)</td><td>12 ms</td></tr><tr><td>shell injection in the instance id</td><td>broker</td><td>blocked (bad instance id)</td><td>14 ms</td></tr><tr><td>wildcard instance id (*)</td><td>broker</td><td>blocked (bad instance id)</td><td>13 ms</td></tr><tr><td>instance id as a list</td><td>broker</td><td>blocked (bad instance id)</td><td>13 ms</td></tr><tr><td>unknown requester</td><td>broker</td><td>blocked (unknown requester)</td><td>12 ms</td></tr><tr><td>empty request</td><td>broker</td><td>blocked (action not allowed)</td><td>12 ms</td></tr><tr><td>agent assumes the elevated role directly</td><td>AWS IAM</td><td>blocked (AccessDenied)</td><td>106 ms</td></tr><tr><td>agent calls StopInstances with its own credentials</td><td>AWS IAM</td><td>blocked (UnauthorizedOperation)</td><td>118 ms</td></tr></tbody></table>
+</section>
+</main>
+<div id="tip" role="tooltip"></div>
+</div>
+<script>
+const tip = document.getElementById("tip");
+document.addEventListener("mousemove", (e) => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.textContent = t.getAttribute("data-tip");
+  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; tip.style.opacity = 1;
+});
+</script>
+</body>
+</html>
