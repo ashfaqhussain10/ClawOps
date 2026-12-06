@@ -78,31 +78,35 @@ export function assessUsage(usage: Usage, t: Thresholds): Assessment {
 }
 
 /**
+ * The warning, as worded in the requirement. Auth0 cannot show it on the phone
+ * (see highUsageBindingMessage), so the broker returns it in its response and
+ * the CLI and agent relay it.
+ */
+export const HIGH_USAGE_WARNING =
+  "Resource usage of node high - potentially critical workload may be running";
+
+/**
  * Text shown on the phone for the second confirmation.
  *
  * Auth0 caps binding_message at 64 characters and accepts only letters, digits,
- * whitespace and + - _ . , : #. So no "%" sign. The instance id always fits:
- * the longest form, "HIGH LOAD CPU100 MEM100 NET99999 Terminate i-<17 hex>",
- * is 62 characters.
+ * whitespace and + - _ . , : #. So the requirement's sentence is shortened to
+ * the closest form that still fits with the action and the instance id. The
+ * longest variant, "Usage high, critical job may run: Terminate i-<17 hex>",
+ * is 63 characters. The measured values that triggered it are returned in the
+ * broker's response (warnings[]), not squeezed onto the phone.
  */
-export function highUsageBindingMessage(
-  action: string,
-  instanceId: string,
-  usage: Usage,
-  t: Thresholds,
-): string {
+export function highUsageBindingMessage(action: string, instanceId: string, usage: Usage): string {
   const verb = action.replace(/^ec2:/, "").replace(/Instances$/, "");
-  let head: string;
-  if (usage.readError) {
-    head = "USAGE UNVERIFIED";
-  } else {
-    const parts: string[] = [];
-    if (usage.cpuPct !== null && usage.cpuPct >= t.cpuPct) parts.push(`CPU${clamp(usage.cpuPct, 100)}`);
-    if (usage.memPct !== null && usage.memPct >= t.memPct) parts.push(`MEM${clamp(usage.memPct, 100)}`);
-    if (usage.netMbps !== null && usage.netMbps >= t.netMbps) parts.push(`NET${clamp(usage.netMbps, 99999)}`);
-    head = ["HIGH LOAD", ...parts].join(" ");
-  }
-  return `${head} ${verb} ${instanceId}`.replace(/[^A-Za-z0-9\s+\-_.,:#]/g, "").slice(0, 64);
+  const tail = `${verb} ${instanceId}`;
+  const candidates = usage.readError
+    ? [`Usage unverified, confirm again: ${tail}`, `Usage unverified: ${tail}`]
+    : [
+        `Usage high, critical workload may run: ${tail}`,
+        `Usage high, critical job may run: ${tail}`,
+        `Usage high: ${tail}`,
+      ];
+  const fits = candidates.find((m) => m.length <= 64) ?? candidates[candidates.length - 1];
+  return fits.replace(/[^A-Za-z0-9\s+\-_.,:#]/g, "").slice(0, 64);
 }
 
 function positiveNumber(raw: string | undefined, fallback: number): number {
@@ -112,8 +116,4 @@ function positiveNumber(raw: string | undefined, fallback: number): number {
 
 function round(v: number): number {
   return Math.round(v * 10) / 10;
-}
-
-function clamp(v: number, max: number): number {
-  return Math.min(Math.round(v), max);
 }

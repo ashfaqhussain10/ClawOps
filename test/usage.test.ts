@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_THRESHOLDS,
   GUARDED_ACTIONS,
+  HIGH_USAGE_WARNING,
   assessUsage,
   highUsageBindingMessage,
   thresholdsFromEnv,
@@ -69,9 +70,16 @@ test("thresholds come from the environment, with safe fallbacks", () => {
   );
 });
 
-test("phone message names the triggering metrics, the action and the instance", () => {
-  const msg = highUsageBindingMessage("ec2:StopInstances", ID, usage({ cpuPct: 92.4, memPct: 10 }), T);
-  assert.equal(msg, `HIGH LOAD CPU92 Stop ${ID}`);
+test("phone message carries the warning, the action and the instance", () => {
+  const msg = highUsageBindingMessage("ec2:StopInstances", ID, usage({ cpuPct: 92.4, memPct: 10 }));
+  assert.equal(msg, `Usage high, critical workload may run: Stop ${ID}`);
+});
+
+test("the full warning is the requirement's sentence", () => {
+  assert.equal(
+    HIGH_USAGE_WARNING,
+    "Resource usage of node high - potentially critical workload may be running",
+  );
 });
 
 test("phone message obeys Auth0's 64-character, restricted-character rule", () => {
@@ -79,16 +87,15 @@ test("phone message obeys Auth0's 64-character, restricted-character rule", () =
     "ec2:TerminateInstances",
     "i-0123456789abcdef0", // 17 hex, the longest id
     usage({ cpuPct: 100, memPct: 100, netMbps: 123456 }),
-    T,
   );
   assert.ok(worst.length <= 64, `${worst.length}: ${worst}`);
   assert.ok(worst.endsWith("Terminate i-0123456789abcdef0"), worst);
   assert.match(worst, /^[A-Za-z0-9\s+\-_.,:#]+$/);
 });
 
-test("phone message says UNVERIFIED when usage could not be read", () => {
-  const msg = highUsageBindingMessage("ec2:RebootInstances", ID, usage({ readError: "x" }), T);
-  assert.equal(msg, `USAGE UNVERIFIED Reboot ${ID}`);
+test("phone message says unverified when usage could not be read", () => {
+  const msg = highUsageBindingMessage("ec2:RebootInstances", ID, usage({ readError: "x" }));
+  assert.equal(msg, `Usage unverified, confirm again: Reboot ${ID}`);
 });
 
 test("start is not guarded (nothing runs on a stopped instance)", () => {

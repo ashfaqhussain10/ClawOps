@@ -11,6 +11,7 @@
 
 import { monitorInstances, executeAction, type WriteAction } from "./aws/ec2";
 import { requestAction, type BrokerOutcome } from "./broker/client";
+import { HIGH_USAGE_WARNING } from "./broker/usage";
 
 const INSTANCE_ID = /^i-[0-9a-f]{8,17}$/;
 
@@ -96,9 +97,10 @@ async function write(verb: WriteVerb, instanceId: string, reason: string): Promi
       return refuse({
         error: outcome.status,
         detail: atUsageCheck
-          ? `Refused at the high-resource-usage confirmation: the instance looked busy and a critical workload may be running. ${REFUSALS[outcome.status]}`
+          ? `Refused at the high-resource-usage confirmation. ${REFUSALS[outcome.status]}`
           : REFUSALS[outcome.status],
         ...(outcome.stage ? { stage: outcome.stage } : {}),
+        ...(atUsageCheck ? { warning: HIGH_USAGE_WARNING } : {}),
         ...(outcome.warnings ? { warnings: outcome.warnings } : {}),
       });
     }
@@ -115,7 +117,11 @@ async function write(verb: WriteVerb, instanceId: string, reason: string): Promi
     planId: outcome.planId,
     credentialExpiresAt: outcome.expiresAt,
     ...(outcome.warnings
-      ? { warnings: outcome.warnings, note: "Approved after a high-resource-usage warning." }
+      ? {
+          warning: HIGH_USAGE_WARNING,
+          warnings: outcome.warnings,
+          note: "The approver confirmed a second time despite this warning.",
+        }
       : {}),
   });
 }

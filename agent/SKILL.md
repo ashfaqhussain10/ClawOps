@@ -76,11 +76,15 @@ immediately, passing the reason as the trailing words after the instance id:
 
 For `stop` and `reboot`, after the first approval the broker checks the
 instance's recent CPU, memory and network usage. If any of them is above its
-limit, a **second** push goes to the phone, starting with `HIGH LOAD` (or
-`USAGE UNVERIFIED` if usage could not be read). The approver must confirm again.
+limit, a **second** push goes to the phone, starting with `Usage high` (or
+`Usage unverified` if usage could not be read). The approver must confirm again.
 A critical workload may be running even though the instance is allowed to be
 changed. If you already know the instance is busy, say so when you post that
 you are sending the request.
+
+When the command's output has a `warning` field, post it to the thread word for
+word ("Resource usage of node high - potentially critical workload may be
+running"), followed by the `warnings` list with the measured values.
 
 The command blocks until the phone is answered — up to about five minutes, or
 longer when a second confirmation is needed. Report exactly what came back:

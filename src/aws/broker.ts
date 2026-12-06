@@ -7,10 +7,21 @@
  *
  * Resource-usage guard: before a stop, terminate or reboot, the broker reads
  * the instance's CPU, memory and network usage. If any is above its threshold,
- * the approver gets a second phone push ("HIGH LOAD ...") and must confirm
- * again: a critical workload may be running even on an allowlisted instance.
+ * the approver gets a second phone push ("Usage high, critical workload may
+ * run: ...") and must confirm again: a critical workload may be running even on
+ * an allowlisted instance.
  *
  * Run:  npx tsx src/aws/broker.ts      (reads .env from the working directory)
+ *
+ * Load-test mode (evaluation only): BROKER_MOCK=1 replaces Auth0, CloudWatch and
+ * STS with instant stand-ins, so the broker's own pipeline (validation, ledger
+ * writes, usage guard, response) can be measured under concurrent traffic
+ * without phone pushes or AWS calls. It hands out obviously fake credentials,
+ * and it refuses to start on the production port.
+ *   BROKER_MOCK=1 BROKER_PORT=3002 BROKER_DB=/tmp/loadtest.db npx tsx src/aws/broker.ts
+ * Optional: BROKER_MOCK_APPROVAL_MS (simulated human delay, default 0),
+ * BROKER_MOCK_CPU (simulated CPU %, default 5; above the threshold exercises
+ * the second-confirmation path).
  */
 
 import express from "express";
@@ -23,6 +34,7 @@ import dotenv from "dotenv";
 import { readUsage } from "../broker/metrics";
 import {
   GUARDED_ACTIONS,
+  HIGH_USAGE_WARNING,
   assessUsage,
   highUsageBindingMessage,
   thresholdsFromEnv,
@@ -35,6 +47,14 @@ dotenv.config();
 // ---------------------------------------------------------------- config
 
 const PORT = Number(process.env.BROKER_PORT ?? 3001);
+
+/** Load-test mode: no Auth0, CloudWatch or STS calls. See the header. */
+const MOCK = process.env.BROKER_MOCK === "1";
+const MOCK_APPROVAL_MS = Number(process.env.BROKER_MOCK_APPROVAL_MS ?? 0);
+const MOCK_CPU = Number(process.env.BROKER_MOCK_CPU ?? 5);
+if (MOCK && PORT === 3001) {
+  throw new Error("BROKER_MOCK=1 must not run on the production port 3001; set BROKER_PORT");
+}
 
 const AUTH0_DOMAIN = must("AUTH0_DOMAIN");
 const AUTH0_CLIENT_ID = must("AUTH0_CLIENT_ID");
@@ -166,6 +186,8 @@ async function cibaAuthorize(plan: {
   /** Overrides the default phone text, e.g. for the high-usage confirmation. */
   bindingMessage?: string;
 }): Promise<{ authReqId: string; interval: number }> {
+  if (MOCK) return { authReqId: `mock-${plan.id}`, interval: 0 };
+
   const body = new URLSearchParams({
     client_id: AUTH0_CLIENT_ID,
     client_secret: AUTH0_CLIENT_SECRET,
@@ -202,6 +224,11 @@ async function cibaPoll(
   authReqId: string,
   intervalMs: number
 ): Promise<CibaOutcome> {
+  if (MOCK) {
+    if (MOCK_APPROVAL_MS > 0) await sleep(MOCK_APPROVAL_MS);
+    return { status: "approved", sub: "mock|loadtest", granted: undefined };
+  }
+
   const deadline = Date.now() + APPROVAL_TIMEOUT_MS;
   let wait = intervalMs;
 
@@ -257,6 +284,15 @@ async function mint(plan: {
   resource_arn: string;
   approvedBy: string;
 }) {
+  if (MOCK) {
+    return {
+      accessKeyId: "MOCK-NOT-A-REAL-KEY",
+      secretAccessKey: "mock",
+      sessionToken: "mock",
+      expiration: new Date(Date.now() + SESSION_SECONDS * 1000).toISOString(),
+    };
+  }
+
   // Narrows only. The credentials can do the overlap between what
   // clawops-elevated allows and what this policy allows -- never more.
   const sessionPolicy = {
@@ -343,7 +379,14 @@ app.post("/request-action", async (req, res) => {
   let usage: Usage | undefined;
   let assessment: Assessment | undefined;
   const guardFields = () =>
-    usage ? { usage, highUsage: assessment!.high, warnings: assessment!.reasons } : {};
+    usage
+      ? {
+          usage,
+          highUsage: assessment!.high,
+          warnings: assessment!.reasons,
+          ...(assessment!.high ? { warning: HIGH_USAGE_WARNING } : {}),
+        }
+      : {};
 
   const finish = (status: string, approvedBy: string | null) => {
     closePlan.run(status, approvedBy, Date.now(), planId);
@@ -377,11 +420,13 @@ app.post("/request-action", async (req, res) => {
     // 3. Usage guard. Read the instance's load *after* the first approval, so
     //    the numbers are current when the second decision is made.
     if (GUARDED_ACTIONS.has(action)) {
-      usage = await readUsage(instanceId, {
-        region: AWS_REGION,
-        windowMinutes: USAGE_WINDOW_MIN,
-        periodSeconds: USAGE_PERIOD_S,
-      });
+      usage = MOCK
+        ? { cpuPct: MOCK_CPU, memPct: null, netMbps: 0.1, windowMinutes: USAGE_WINDOW_MIN }
+        : await readUsage(instanceId, {
+            region: AWS_REGION,
+            windowMinutes: USAGE_WINDOW_MIN,
+            periodSeconds: USAGE_PERIOD_S,
+          });
       assessment = assessUsage(usage, USAGE_THRESHOLDS);
       recordUsage.run(JSON.stringify(usage), assessment.high ? 1 : 0, planId);
       watch.mark("usage");
@@ -392,14 +437,16 @@ app.post("/request-action", async (req, res) => {
       if (assessment.high) {
         // Resource usage of node high: potentially critical workload may be
         // running. Ask again, with the reason on the phone.
-        console.log(`[${planId}] high usage: ${assessment.reasons.join("; ")}, asking again`);
+        console.log(
+          `[${planId}] ${HIGH_USAGE_WARNING} (${assessment.reasons.join("; ")}), asking again`,
+        );
         const second = await cibaAuthorize({
           id: planId,
           action,
           instance_id: instanceId,
           reason: reason ?? "",
           auth0Sub,
-          bindingMessage: highUsageBindingMessage(action, instanceId, usage, USAGE_THRESHOLDS),
+          bindingMessage: highUsageBindingMessage(action, instanceId, usage),
         });
         watch.mark("push2");
         const confirm = await cibaPoll(second.authReqId, second.interval);
@@ -420,7 +467,9 @@ app.post("/request-action", async (req, res) => {
     }
 
     // 4. Confirm the human approved what we asked for, not something else.
-    assertGrantMatches(outcome.granted, action, instanceId);
+    // (Skipped in load-test mode: there is no real grant, and the warning it
+    // logs would flood the log under concurrent traffic.)
+    if (!MOCK) assertGrantMatches(outcome.granted, action, instanceId);
 
     // 5. Only now does anything get minted.
     const credentials = await mint({
@@ -476,6 +525,12 @@ function decodeJwt(token: string): any {
 }
 
 app.listen(PORT, () => {
+  if (MOCK) {
+    console.log(
+      `*** LOAD-TEST MODE: Auth0, CloudWatch and STS are mocked; credentials are fake ` +
+        `(approval delay ${MOCK_APPROVAL_MS} ms, cpu ${MOCK_CPU}%) ***`,
+    );
+  }
   console.log(`broker on :${PORT}`);
   console.log(`elevated role: ${ELEVATED_ROLE_ARN}`);
   console.log(`allowed actions: ${[...ALLOWED_ACTIONS].join(", ")}`);
