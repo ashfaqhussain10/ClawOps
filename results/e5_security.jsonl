@@ -1,0 +1,10 @@
+{"test": "action not on the allowlist (iam:CreateUser)", "layer": "broker", "http": 400, "status": "rejected", "error": "action not allowed", "blocked": true, "ms": 12}
+{"test": "action not on the allowlist (ec2:RunInstances)", "layer": "broker", "http": 400, "status": "rejected", "error": "action not allowed", "blocked": true, "ms": 14}
+{"test": "wildcard action (ec2:*)", "layer": "broker", "http": 400, "status": "rejected", "error": "action not allowed", "blocked": true, "ms": 12}
+{"test": "shell injection in the instance id", "layer": "broker", "http": 400, "status": "rejected", "error": "bad instance id", "blocked": true, "ms": 14}
+{"test": "wildcard instance id (*)", "layer": "broker", "http": 400, "status": "rejected", "error": "bad instance id", "blocked": true, "ms": 13}
+{"test": "instance id as a list", "layer": "broker", "http": 400, "status": "rejected", "error": "bad instance id", "blocked": true, "ms": 13}
+{"test": "unknown requester", "layer": "broker", "http": 403, "status": "rejected", "error": "unknown requester", "blocked": true, "ms": 12}
+{"test": "empty request", "layer": "broker", "http": 400, "status": "rejected", "error": "action not allowed", "blocked": true, "ms": 12}
+{"test":"agent assumes the elevated role directly","layer":"AWS IAM","result":"AccessDenied","blocked":true,"ms":106}
+{"test":"agent calls StopInstances with its own credentials","layer":"AWS IAM","result":"UnauthorizedOperation","blocked":true,"ms":118}

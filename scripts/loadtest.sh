@@ -13,12 +13,12 @@
 #   busy      - the full pipeline with high usage (two confirmations)
 #
 # Run from ~/ClawOps:   bash scripts/loadtest.sh
-# Output:               ~/results/e4_load.jsonl
+# Output:               ~/results/e4_load.jsonl (override with OUT=...)
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-OUT="$HOME/results/e4_load.jsonl"
+OUT="${OUT:-$HOME/results/e4_load.jsonl}"
 SECONDS_PER_RUN="${SECONDS_PER_RUN:-20}"
 LEVELS="${LEVELS:-1 10 50 100}"
 PORT=3002

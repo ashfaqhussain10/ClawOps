@@ -101,6 +101,15 @@ function must(name: string): string {
 // ---------------------------------------------------------------- storage
 
 const db = new Database(process.env.BROKER_DB ?? "clawops.db");
+// Write-ahead logging: each ledger write appends to a log instead of rewriting
+// the database file and waiting for the disk twice. The load test showed the
+// default mode capped the full pipeline at ~24 requests/s (4 synchronous
+// writes per request). synchronous=NORMAL is the recommended pairing with WAL:
+// a crash of the broker never loses a committed write; only a power loss of
+// the host can drop the last few, which a ledger of short-lived requests can
+// tolerate (CloudTrail keeps its own record of every minted credential).
+db.pragma("journal_mode = WAL");
+db.pragma("synchronous = NORMAL");
 db.exec(`
   CREATE TABLE IF NOT EXISTS plans (
     id            TEXT PRIMARY KEY,
