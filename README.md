@@ -185,6 +185,57 @@ Slack serves as both the **notification surface and the command interface**. The
 
 ***
 
+## Evaluation Results
+
+Measured on 6 December 2026 on AWS EC2 (ap-south-1). The approval broker ran on a t3.large, and a t3.micro served as the target instance. Every approval was a real Auth0 Guardian push answered on a phone. The raw data is in [`results/`](results/), and the interactive version, with hover values and table views, is [`results/report.html`](results/report.html).
+
+![Headline numbers](results/charts/0-headline-numbers.png)
+
+### Latency: where the time goes
+
+There were 20 phone-approved requests. The machine steps take about half a second; the rest of the time is the person approving.
+
+![Machine time breakdown](results/charts/1-machine-time-breakdown.png)
+
+### Comparison with an existing approach: a standing-role agent
+
+The baseline is a conventional automation agent. It holds a permanent elevated credential and calls EC2 directly, with no human in the loop. We ran 30 DryRun calls.
+
+![ClawOps vs standing-role agent](results/charts/2-clawops-vs-baseline.png)
+
+![Human approval times](results/charts/3-approval-times.png)
+
+### High-resource-usage warning
+
+Before a stop, reboot or terminate, the broker reads the instance's CPU, memory and network usage from CloudWatch. If any of them is above its threshold, the approver gets a second push with the warning *"Resource usage of node high - potentially critical workload may be running"* and has to confirm again. The busy instance was loaded with `stress-ng`.
+
+![High-usage warning results](results/charts/4-high-usage-warning.png)
+
+### Throughput
+
+These numbers come from a separate broker running in load-test mode, where Auth0, CloudWatch and STS are replaced by instant stand-ins. Up to 100 clients sent requests at once, 20 seconds per level. Switching the broker's SQLite ledger to WAL mode raised the full pipeline from about 24 to about 1,200 requests/s.
+
+![Throughput](results/charts/5-throughput.png)
+
+### Security
+
+The first eight attempts are requests a compromised agent might send; the broker refuses all of them before any phone push. In the last two, the agent tries to skip the broker with its own AWS credentials, and AWS IAM refuses both.
+
+![Security tests](results/charts/6-security.png)
+
+### Reproducing
+
+| Experiment | Command (on the broker host, from the repo root) | Output |
+|---|---|---|
+| Latency (phone approvals) | the `curl` loop against `/request-action`, see `results/e1_latency.jsonl` | `results/e1_latency.jsonl` |
+| High-usage warning | `stress-ng --cpu 0` on the target, then the same loop | `results/e2_busy.jsonl` |
+| Baseline | `npx tsx scripts/baseline.ts` | `results/e3_baseline.jsonl` |
+| Throughput | `bash scripts/loadtest.sh` | `results/e4_load_*.jsonl` |
+| Security | `bash scripts/security-tests.sh` | `results/e5_security.jsonl` |
+| Charts and images | `npx tsx scripts/charts.ts && npx tsx scripts/screenshots.ts` (on a machine with Edge or Chrome) | `results/report.html`, `results/charts/*.png` |
+
+***
+
 ## Project Structure (Planned)
 
 ```

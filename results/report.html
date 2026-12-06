@@ -122,6 +122,30 @@ summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
 <div id="tip" role="tooltip"></div>
 </div>
 <script>
+// ?only=N shows a single block (0 = headline tiles, 1.. = cards) and
+// ?theme=light|dark forces a theme. Used by scripts/screenshots.ts to export
+// each chart as an image; ?measure=1 writes the page height into the DOM.
+const params = new URLSearchParams(location.search);
+if (params.get("theme")) document.documentElement.dataset.theme = params.get("theme");
+if (params.has("only")) {
+  const blocks = [document.querySelector(".tiles"), ...document.querySelectorAll("section.card")];
+  const keep = blocks[Number(params.get("only"))];
+  document.querySelector("h1").remove();
+  document.querySelector(".sub").remove();
+  blocks.forEach((b) => { if (b !== keep) b.remove(); });
+  document.querySelectorAll("details").forEach((d) => d.remove());
+  const root = document.querySelector(".viz-root");
+  root.style.padding = "16px";
+  root.style.minHeight = "0";
+  document.body.style.background = getComputedStyle(root).backgroundColor;
+  keep.style.margin = "0";
+  if (params.has("measure")) {
+    const out = document.createElement("pre");
+    out.id = "measured";
+    out.textContent = String(Math.ceil(root.getBoundingClientRect().height));
+    document.body.appendChild(out);
+  }
+}
 const tip = document.getElementById("tip");
 document.addEventListener("mousemove", (e) => {
   const t = e.target.closest && e.target.closest("[data-tip]");
