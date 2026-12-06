@@ -1,0 +1,12 @@
+{"label":"reject","concurrency":1,"duration_s":20,"requests":33236,"errors":0,"statuses":{"rejected":33236},"rps":1661.8,"p50_ms":0.5,"p90_ms":0.7,"p99_ms":1.6,"max_ms":39.7}
+{"label":"reject","concurrency":10,"duration_s":20,"requests":48220,"errors":0,"statuses":{"rejected":48220},"rps":2410.6,"p50_ms":3.3,"p90_ms":6.6,"p99_ms":12.1,"max_ms":66.4}
+{"label":"reject","concurrency":50,"duration_s":20,"requests":50042,"errors":0,"statuses":{"rejected":50042},"rps":2500.2,"p50_ms":18,"p90_ms":25,"p99_ms":41,"max_ms":89.4}
+{"label":"reject","concurrency":100,"duration_s":20,"requests":49537,"errors":0,"statuses":{"rejected":49537},"rps":2472.2,"p50_ms":37.4,"p90_ms":48.5,"p99_ms":80.7,"max_ms":139}
+{"label":"idle","concurrency":1,"duration_s":20,"requests":18357,"errors":0,"statuses":{"approved":18357},"rps":917.8,"p50_ms":0.8,"p90_ms":1.3,"p99_ms":5,"max_ms":28.5}
+{"label":"idle","concurrency":10,"duration_s":20,"requests":25474,"errors":0,"statuses":{"approved":25474},"rps":1273.3,"p50_ms":5.6,"p90_ms":11.5,"p99_ms":32.6,"max_ms":59.3}
+{"label":"idle","concurrency":50,"duration_s":20,"requests":24696,"errors":0,"statuses":{"approved":24696},"rps":1233.1,"p50_ms":34,"p90_ms":58.5,"p99_ms":90.5,"max_ms":178.7}
+{"label":"idle","concurrency":100,"duration_s":20.1,"requests":23656,"errors":0,"statuses":{"approved":23656},"rps":1176.8,"p50_ms":84,"p90_ms":110,"p99_ms":148.3,"max_ms":260.8}
+{"label":"busy","concurrency":1,"duration_s":20,"requests":16832,"errors":0,"statuses":{"approved":16832},"rps":841.6,"p50_ms":0.8,"p90_ms":1.4,"p99_ms":5.9,"max_ms":46.7}
+{"label":"busy","concurrency":10,"duration_s":20,"requests":22503,"errors":0,"statuses":{"approved":22502,"http500":1},"rps":1124.1,"p50_ms":6,"p90_ms":13.6,"p99_ms":35.5,"max_ms":96.9}
+{"label":"busy","concurrency":50,"duration_s":20,"requests":21780,"errors":0,"statuses":{"approved":21778,"http500":2},"rps":1087.3,"p50_ms":38.4,"p90_ms":66.1,"p99_ms":96.4,"max_ms":184.9}
+{"label":"busy","concurrency":100,"duration_s":20.1,"requests":22919,"errors":0,"statuses":{"approved":22919},"rps":1142,"p50_ms":87.1,"p90_ms":106.3,"p99_ms":164.3,"max_ms":263.9}

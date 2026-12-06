@@ -26,7 +26,7 @@
 
 import express from "express";
 import Database from "better-sqlite3";
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { STSClient, AssumeRoleCommand } from "@aws-sdk/client-sts";
 import dotenv from "dotenv";
@@ -367,7 +367,11 @@ app.post("/request-action", async (req, res) => {
     return res.status(403).json({ status: "rejected", error: "unknown requester" });
   }
 
-  const planId = `req-${randomUUID().slice(0, 8)}`;
+  // 48 random bits. The load test wrote ~176,000 plans to one ledger and hit
+  // 3 duplicate ids with the earlier 32 bits (the birthday bound predicts
+  // ~3.6); at 48 bits the same run expects ~0.0001. Kept short because the id
+  // ends up in RoleSessionName, which AWS caps at 64 characters.
+  const planId = `req-${randomBytes(6).toString("hex")}`;
   const resourceArn =
     `arn:aws:ec2:${AWS_REGION}:${AWS_ACCOUNT_ID}:instance/${instanceId}`;
 
